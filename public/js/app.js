@@ -48,10 +48,13 @@
     render();
   }
 
+  let hasConnectedOnce = false;
+
   function connectSocket() {
     socket = io({ auth: { token: Api.getToken() } });
 
     socket.on('connect', () => {
+      const wasShowingNotice = connectionNotice !== '';
       connectionNotice = '';
       const savedCode = localStorage.getItem(ROOM_CODE_KEY);
       if (savedCode && (!roomState || roomState.code !== savedCode)) {
@@ -61,7 +64,15 @@
           }
         });
       }
-      render();
+      // Only redraw on the very first connection, or when clearing a
+      // "reconnecting..." banner. Redrawing on every ordinary reconnect
+      // wipes out whatever the player is mid-typing (e.g. a room code),
+      // since it destroys and recreates the whole view including any
+      // focused <input>.
+      if (!hasConnectedOnce || wasShowingNotice) {
+        hasConnectedOnce = true;
+        render();
+      }
     });
 
     socket.on('connect_error', (err) => {
